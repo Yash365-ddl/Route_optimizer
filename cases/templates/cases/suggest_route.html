@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Suggest a Route{% endblock %}
+{% block content %}
+<div class="card">
+    <h2>Let the app suggest cases for today</h2>
+    <form method="get" style="margin-bottom: 12px;">
+        <label>How many cases can you cover today?
+            <input type="number" name="max_cases" value="{{ max_cases }}" min="1" max="100" style="width: 70px;">
+        </label>
+        <label style="margin-left: 16px;">
+            <input type="checkbox" name="priority_first" value="1" {% if priority_first %}checked{% endif %}>
+            Prioritize urgent/safety cases first
+        </label>
+        <button type="submit" class="btn">Suggest cases</button>
+    </form>
+
+    {% if suggested %}
+    <form method="post" action="{% url 'use_suggested_route' %}">
+        {% csrf_token %}
+        <table>
+            <tr><th></th><th>Notification No</th><th>Priority</th><th>Type</th></tr>
+            {% for c in suggested %}
+            <tr>
+                <td><input type="checkbox" name="case_ids" value="{{ c.id }}" checked></td>
+                <td>{{ c.notification_no }}</td>
+                <td>
+                    {% if c.is_urgent %}
+                        <span class="badge badge-urgent">{{ c.notif_priority_desc }}</span>
+                    {% else %}
+                        <span class="badge badge-normal">{{ c.notif_priority_desc }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ c.notif_type_desc }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        <button type="submit" class="btn" style="margin-top: 12px;">Use these suggested cases for today</button>
+        <p style="color: #666; font-size: 13px;">This replaces whatever is currently in today's route.</p>
+    </form>
+    {% else %}
+        <p>No cases available to suggest. Check that your profile has assigned cases with valid coordinates.</p>
+    {% endif %}
+</div>
+{% endblock %}

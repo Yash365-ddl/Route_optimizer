@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Upload Master Case List{% endblock %}
+{% block content %}
+<div class="card">
+    <h2>Upload Master Case List</h2>
+    <p>Upload the Excel/CSV export of all cases. Engineers will only ever see the rows matched to their own profile.</p>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="file" name="case_file" accept=".xlsx,.xls,.csv" required>
+        <button type="submit" class="btn">Upload &amp; Parse</button>
+    </form>
+</div>
+
+<div class="card">
+    <h3>Recent uploads</h3>
+    <table>
+        <tr>
+            <th>File</th><th>Uploaded by</th><th>When</th><th>Rows</th><th>With coordinates</th>
+        </tr>
+        {% for u in recent_uploads %}
+        <tr>
+            <td>{{ u.original_filename }}</td>
+            <td>{{ u.uploaded_by }}</td>
+            <td>{{ u.uploaded_at }}</td>
+            <td>{{ u.row_count }}</td>
+            <td>{{ u.valid_coordinate_count }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No uploads yet.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Today's Route{% endblock %}
+{% block content %}
+<div class="card">
+    <h2>Build Today's Route</h2>
+    <form method="post" action="{% url 'add_case_to_route' %}" style="margin-bottom: 12px;">
+        {% csrf_token %}
+        <select name="search_field">
+            {% for field, label in id_search_fields %}
+                <option value="{{ field }}">{{ label }}</option>
+            {% endfor %}
+        </select>
+        <input type="text" name="search_value" placeholder="Enter ID to add" required>
+        <button type="submit" class="btn">Add case</button>
+    </form>
+
+    <form method="post" action="{% url 'clear_route' %}" class="inline">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary">Clear today's list</button>
+    </form>
+
+    <form method="post" action="{% url 'optimize_route' %}" class="inline">
+        {% csrf_token %}
+        <button type="submit" class="btn">Optimize My Route</button>
+    </form>
+
+    {% if route.optimized_distance_km %}
+        <p style="margin-top: 12px;">
+            Original order: <b>{{ route.original_distance_km|floatformat:2 }} km</b> &rarr;
+            Optimized order: <b>{{ route.optimized_distance_km|floatformat:2 }} km</b>
+            (saved <b>{{ saved_km|floatformat:2 }} km</b>)
+        </p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h3>Today's stops</h3>
+    <table>
+        <tr><th>#</th><th>Notification No</th><th>Priority</th><th>Type</th><th></th></tr>
+        {% for stop in stops %}
+        <tr>
+            <td>{{ stop.order }}</td>
+            <td>{{ stop.case.notification_no }}</td>
+            <td>{{ stop.case.notif_priority_desc }}</td>
+            <td>{{ stop.case.notif_type_desc }}</td>
+            <td>
+                <form method="post" action="{% url 'remove_case_from_route' stop.id %}" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;">Remove</button>
+                </form>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No cases added yet. Search above to add your first case.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+
+<div class="card">
+    <h3>Map</h3>
+    <div id="map"></div>
+</div>
+
+<script>
+    const map = L.map('map');
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    fetch("{% url 'today_route_geojson' %}")
+        .then(r => r.json())
+        .then(data => {
+            if (data.features.length === 0) {
+                map.setView([28.6139, 77.2090], 11);
+                return;
+            }
+
+            const numberedIcon = (n) => L.divIcon({
+                html: `<div style="background:#1b7b3b;color:white;border-radius:50%;
+                       width:24px;height:24px;display:flex;align-items:center;
+                       justify-content:center;font-size:12px;">${n}</div>`,
+                className: ''
+            });
+
+            const bounds = [];
+            data.features.forEach(f => {
+                const [lng, lat] = f.geometry.coordinates;
+                bounds.push([lat, lng]);
+                L.marker([lat, lng], { icon: numberedIcon(f.properties.order) })
+                    .bindPopup(`<b>${f.properties.notification_no}</b><br>Priority: ${f.properties.priority}`)
+                    .addTo(map);
+            });
+
+            if (data.route_line) {
+                const latlngs = data.route_line.geometry.coordinates.map(c => [c[1], c[0]]);
+                L.polyline(latlngs, { color: '#1b7b3b', weight: 3 }).addTo(map);
+            }
+
+            map.fitBounds(bounds, { padding: [20, 20] });
+        });
+</script>
+{% endblock %}

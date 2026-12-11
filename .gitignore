@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+db.sqlite3
+venv/
+.env
+staticfiles/
+media/uploads/*
+!media/uploads/.gitkeep
+data/cases/*
+data/engineers/*
+data/processed/cases/*
+data/processed/engineers/*
+data/failed/*
+!data/**/.gitkeep

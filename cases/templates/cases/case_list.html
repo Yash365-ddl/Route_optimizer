@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}My Cases{% endblock %}
+{% block content %}
+<div class="card">
+    <h2>My Cases ({{ case_count }})</h2>
+    <div id="map"></div>
+</div>
+
+<div class="card">
+    <table>
+        <tr>
+            <th>Notification No</th><th>Priority</th><th>Type</th><th>Zone</th><th>Lat</th><th>Long</th>
+        </tr>
+        {% for c in cases %}
+        <tr>
+            <td>{{ c.notification_no }}</td>
+            <td>
+                {% if c.is_urgent %}
+                    <span class="badge badge-urgent">{{ c.notif_priority_desc }}</span>
+                {% else %}
+                    <span class="badge badge-normal">{{ c.notif_priority_desc }}</span>
+                {% endif %}
+            </td>
+            <td>{{ c.notif_type_desc }}</td>
+            <td>{{ c.zone_code }}</td>
+            <td>{{ c.lat }}</td>
+            <td>{{ c.long }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No cases found for your profile yet.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+
+<script>
+    const map = L.map('map');
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    fetch("{% url 'cases_geojson' %}")
+        .then(r => r.json())
+        .then(data => {
+            if (data.features.length === 0) {
+                map.setView([28.6139, 77.2090], 11); // default: central Delhi
+                return;
+            }
+            const layer = L.geoJSON(data, {
+                pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
+                    radius: 6,
+                    fillColor: feature.properties.is_urgent ? '#c0392b' : '#1b3a5c',
+                    color: '#fff',
+                    weight: 1,
+                    fillOpacity: 0.85
+                }).bindPopup(
+                    `<b>${feature.properties.notification_no}</b><br>` +
+                    `Priority: ${feature.properties.priority}<br>` +
+                    `Type: ${feature.properties.type}`
+                )
+            }).addTo(map);
+            map.fitBounds(layer.getBounds(), { padding: [20, 20] });
+        });
+</script>
+{% endblock %}
